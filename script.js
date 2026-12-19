@@ -76,22 +76,37 @@ function tablePath(tableId) {
 }
 
 function makeEqualQuery(field, value) {
-    return 'equal(' +
+    return "equal(" +
         JSON.stringify(field) +
-        ',' +
+        "," +
         JSON.stringify([String(value)]) +
-        ')';
+        ")";
 }
 
+// ==========================================
+// LIST ROWS - CORRECT GET METHOD
+// ==========================================
+
 async function listRows(tableId, queries = []) {
-    const result = await appwriteRequest(
-        tablePath(tableId) + "/list",
-        "POST",
-        { queries }
-    );
+    const params = new URLSearchParams();
+
+    queries.forEach(query => {
+        params.append("queries[]", query);
+    });
+
+    const queryString = params.toString();
+
+    const path = tablePath(tableId) +
+        (queryString ? "?" + queryString : "");
+
+    const result = await appwriteRequest(path, "GET");
 
     return result.rows || [];
 }
+
+// ==========================================
+// CREATE ROW
+// ==========================================
 
 async function createRow(tableId, data) {
     return appwriteRequest(
@@ -104,6 +119,10 @@ async function createRow(tableId, data) {
     );
 }
 
+// ==========================================
+// UPDATE ROW
+// ==========================================
+
 async function updateRow(tableId, rowId, data) {
     return appwriteRequest(
         tablePath(tableId) + "/" + encodeURIComponent(rowId),
@@ -111,6 +130,10 @@ async function updateRow(tableId, rowId, data) {
         { data }
     );
 }
+
+// ==========================================
+// DELETE ROW
+// ==========================================
 
 async function deleteRow(tableId, rowId) {
     return appwriteRequest(
@@ -151,6 +174,10 @@ async function adminLogin(email, password) {
     return true;
 }
 
+// ==========================================
+// CHECK ADMIN SESSION
+// ==========================================
+
 async function checkAdminSession() {
     try {
         const user = await appwriteRequest("/account");
@@ -161,6 +188,10 @@ async function checkAdminSession() {
     }
 }
 
+// ==========================================
+// REQUIRE ADMIN
+// ==========================================
+
 async function requireAdmin() {
     const active = await checkAdminSession();
 
@@ -169,17 +200,23 @@ async function requireAdmin() {
     }
 }
 
+// ==========================================
+// ADMIN LOGOUT
+// ==========================================
+
 async function adminLogout() {
     try {
         await appwriteRequest(
             "/account/sessions/current",
             "DELETE"
         );
+
         return true;
     } catch (error) {
         if (error.message.toLowerCase().includes("session")) {
             return true;
         }
+
         throw error;
     }
 }
@@ -239,13 +276,14 @@ async function deleteAnime(id) {
 // SEASON FUNCTIONS
 // ==========================================
 
-async function getSeasons(animeId) {
-    if (!animeId) return [];
+async function getSeasons(animeId = null) {
+    const queries = [];
 
-    return await listRows(
-        SEASONS_TABLE_ID,
-        [makeEqualQuery("anime_id", animeId)]
-    );
+    if (animeId) {
+        queries.push(makeEqualQuery("anime_id", animeId));
+    }
+
+    return await listRows(SEASONS_TABLE_ID, queries);
 }
 
 async function addSeason(data) {
@@ -290,13 +328,14 @@ async function deleteSeason(id) {
 // EPISODE FUNCTIONS
 // ==========================================
 
-async function getEpisodes(seasonId) {
-    if (!seasonId) return [];
+async function getEpisodes(seasonId = null) {
+    const queries = [];
 
-    return await listRows(
-        EPISODES_TABLE_ID,
-        [makeEqualQuery("season_id", seasonId)]
-    );
+    if (seasonId) {
+        queries.push(makeEqualQuery("season_id", seasonId));
+    }
+
+    return await listRows(EPISODES_TABLE_ID, queries);
 }
 
 async function addEpisode(data) {
