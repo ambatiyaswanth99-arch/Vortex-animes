@@ -75,15 +75,16 @@ function tablePath(tableId) {
         "/rows";
 }
 
+// UPDATED APPWRITE EQUAL QUERY FORMAT
 function makeEqualQuery(field, value) {
-    return "equal(" +
-        JSON.stringify(field) +
-        "," +
-        JSON.stringify([String(value)]) +
-        ")";
+    return JSON.stringify({
+        method: "equal",
+        attribute: field,
+        values: [String(value)]
+    });
 }
 
-// FIXED: APPWRITE LIST ROWS - GET REQUEST
+// LIST ROWS
 async function listRows(tableId, queries = []) {
     const params = new URLSearchParams();
 
@@ -101,6 +102,7 @@ async function listRows(tableId, queries = []) {
     return result.rows || [];
 }
 
+// CREATE ROW
 async function createRow(tableId, data) {
     return appwriteRequest(
         tablePath(tableId),
@@ -112,6 +114,7 @@ async function createRow(tableId, data) {
     );
 }
 
+// UPDATE ROW
 async function updateRow(tableId, rowId, data) {
     return appwriteRequest(
         tablePath(tableId) + "/" + encodeURIComponent(rowId),
@@ -120,6 +123,7 @@ async function updateRow(tableId, rowId, data) {
     );
 }
 
+// DELETE ROW
 async function deleteRow(tableId, rowId) {
     return appwriteRequest(
         tablePath(tableId) + "/" + encodeURIComponent(rowId),
@@ -231,7 +235,6 @@ async function updateAnime(id, data) {
 async function deleteAnime(id) {
     await requireAdmin();
 
-    // Delete child episodes and seasons first.
     const seasons = await getSeasons(id);
 
     for (const season of seasons) {
