@@ -83,10 +83,7 @@ function makeEqualQuery(field, value) {
         ")";
 }
 
-// ==========================================
-// LIST ROWS - CORRECT GET METHOD
-// ==========================================
-
+// FIXED: APPWRITE LIST ROWS - GET REQUEST
 async function listRows(tableId, queries = []) {
     const params = new URLSearchParams();
 
@@ -104,10 +101,6 @@ async function listRows(tableId, queries = []) {
     return result.rows || [];
 }
 
-// ==========================================
-// CREATE ROW
-// ==========================================
-
 async function createRow(tableId, data) {
     return appwriteRequest(
         tablePath(tableId),
@@ -119,10 +112,6 @@ async function createRow(tableId, data) {
     );
 }
 
-// ==========================================
-// UPDATE ROW
-// ==========================================
-
 async function updateRow(tableId, rowId, data) {
     return appwriteRequest(
         tablePath(tableId) + "/" + encodeURIComponent(rowId),
@@ -130,10 +119,6 @@ async function updateRow(tableId, rowId, data) {
         { data }
     );
 }
-
-// ==========================================
-// DELETE ROW
-// ==========================================
 
 async function deleteRow(tableId, rowId) {
     return appwriteRequest(
@@ -168,15 +153,13 @@ async function adminLogin(email, password) {
             "DELETE"
         );
 
-        throw new Error("This account is not authorized as admin.");
+        throw new Error(
+            "This account is not authorized as admin."
+        );
     }
 
     return true;
 }
-
-// ==========================================
-// CHECK ADMIN SESSION
-// ==========================================
 
 async function checkAdminSession() {
     try {
@@ -188,10 +171,6 @@ async function checkAdminSession() {
     }
 }
 
-// ==========================================
-// REQUIRE ADMIN
-// ==========================================
-
 async function requireAdmin() {
     const active = await checkAdminSession();
 
@@ -199,10 +178,6 @@ async function requireAdmin() {
         throw new Error("Admin login required.");
     }
 }
-
-// ==========================================
-// ADMIN LOGOUT
-// ==========================================
 
 async function adminLogout() {
     try {
@@ -276,14 +251,13 @@ async function deleteAnime(id) {
 // SEASON FUNCTIONS
 // ==========================================
 
-async function getSeasons(animeId = null) {
-    const queries = [];
+async function getSeasons(animeId) {
+    if (!animeId) return [];
 
-    if (animeId) {
-        queries.push(makeEqualQuery("anime_id", animeId));
-    }
-
-    return await listRows(SEASONS_TABLE_ID, queries);
+    return await listRows(
+        SEASONS_TABLE_ID,
+        [makeEqualQuery("anime_id", animeId)]
+    );
 }
 
 async function addSeason(data) {
@@ -328,14 +302,13 @@ async function deleteSeason(id) {
 // EPISODE FUNCTIONS
 // ==========================================
 
-async function getEpisodes(seasonId = null) {
-    const queries = [];
+async function getEpisodes(seasonId) {
+    if (!seasonId) return [];
 
-    if (seasonId) {
-        queries.push(makeEqualQuery("season_id", seasonId));
-    }
-
-    return await listRows(EPISODES_TABLE_ID, queries);
+    return await listRows(
+        EPISODES_TABLE_ID,
+        [makeEqualQuery("season_id", seasonId)]
+    );
 }
 
 async function addEpisode(data) {
