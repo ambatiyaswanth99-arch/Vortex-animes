@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -62,11 +61,7 @@ footer{text-align:center;padding:25px;color:#999;border-top:1px solid #292044;ma
 .modal-box{background:#151527;padding:22px;border-radius:12px;width:100%;max-width:390px;border:1px solid #4b3470}
 .modal-box h2{color:#c59aff}
 .status{color:#ffb5b5;font-size:14px;margin-top:10px}
-@media(max-width:600px){
- .hero h1{font-size:27px}
- .detail-head img{width:135px;height:195px}
- header{justify-content:center}
-}
+@media(max-width:600px){.hero h1{font-size:27px}.detail-head img{width:135px;height:195px}header{justify-content:center}}
 </style>
 </head>
 <body>
@@ -96,9 +91,7 @@ footer{text-align:center;padding:25px;color:#999;border-top:1px solid #292044;ma
     <option value="">All Genres</option>
    </select>
   </div>
-  <div id="animeGrid" class="grid">
-   <p class="muted">Loading anime...</p>
-  </div>
+  <div id="animeGrid" class="grid"><p class="muted">Loading anime...</p></div>
   <p id="homeMessage" class="muted"></p>
  </section>
 
@@ -108,10 +101,10 @@ footer{text-align:center;padding:25px;color:#999;border-top:1px solid #292044;ma
  </section>
 </main>
 
-<section class="container" id="adminPage" class="hidden">
+<!-- Admin dashboard is hidden on normal homepage -->
+<section class="container hidden" id="adminPage">
  <h2 style="color:#c59aff">VORTEX ANIMES – Admin Dashboard</h2>
  <p class="muted">Manage anime, seasons and episodes.</p>
-
  <div class="admin-tabs">
   <button class="btn" onclick="showAdminTab('anime')">Anime</button>
   <button class="btn secondary" onclick="showAdminTab('season')">Seasons</button>
@@ -136,10 +129,7 @@ footer{text-align:center;padding:25px;color:#999;border-top:1px solid #292044;ma
     <p id="animeFormMessage" class="status"></p>
    </form>
   </div>
-  <div class="panel">
-   <h3>Anime List</h3>
-   <div id="adminAnimeList">Loading...</div>
-  </div>
+  <div class="panel"><h3>Anime List</h3><div id="adminAnimeList">Loading...</div></div>
  </div>
 
  <div id="adminSeasonTab" class="hidden">
@@ -160,10 +150,7 @@ footer{text-align:center;padding:25px;color:#999;border-top:1px solid #292044;ma
     <p id="seasonFormMessage" class="status"></p>
    </form>
   </div>
-  <div class="panel">
-   <h3>Season List</h3>
-   <div id="adminSeasonList">Select an anime to view seasons.</div>
-  </div>
+  <div class="panel"><h3>Season List</h3><div id="adminSeasonList">Select an anime to view seasons.</div></div>
  </div>
 
  <div id="adminEpisodeTab" class="hidden">
@@ -188,10 +175,7 @@ footer{text-align:center;padding:25px;color:#999;border-top:1px solid #292044;ma
     <p id="episodeFormMessage" class="status"></p>
    </form>
   </div>
-  <div class="panel">
-   <h3>Episode List</h3>
-   <div id="adminEpisodeList">Select a season to view episodes.</div>
-  </div>
+  <div class="panel"><h3>Episode List</h3><div id="adminEpisodeList">Select a season to view episodes.</div></div>
  </div>
 </section>
 
@@ -217,24 +201,18 @@ footer{text-align:center;padding:25px;color:#999;border-top:1px solid #292044;ma
 <script src="./script.js"></script>
 <script>
 "use strict";
-
-let animeCache = [];
-let adminSeasons = [];
-let adminEpisodes = [];
-
+let animeCache=[];
+let adminSeasons=[];
+let adminEpisodes=[];
 function byId(id){return document.getElementById(id)}
 function val(id){return byId(id).value.trim()}
-function field(row,key){return row && row[key] !== undefined ? row[key] : ""}
+function field(row,key){return row&&row[key]!==undefined?row[key]:""}
 function safeText(value){
- return String(value ?? "").replace(/[&<>"']/g,c=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[c]));
+ return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 function validUrl(url){
- try{
-  const parsed=new URL(url);
-  return parsed.protocol==="https:" || parsed.protocol==="http:";
- }catch{return false}
+ try{const parsed=new URL(url);return parsed.protocol==="https:"||parsed.protocol==="http:"}
+ catch{return false}
 }
 function qualityLinks(row,prefix){
  const links=[
@@ -242,61 +220,47 @@ function qualityLinks(row,prefix){
   ["720p",field(row,prefix+"_720p"),"q720"],
   ["1080p",field(row,prefix+"_1080p"),"q1080"]
  ];
- return links.filter(x=>x[1] && validUrl(x[1])).map(x=>
+ return links.filter(x=>x[1]&&validUrl(x[1])).map(x=>
   `<a class="${x[2]}" href="${safeText(x[1])}" target="_blank" rel="noopener noreferrer">${x[0]}</a>`
  ).join("");
 }
 function showError(target,message){byId(target).textContent=message}
-function getId(row){return row && row.$id ? row.$id : ""}
-
+function getId(row){return row&&row.$id?row.$id:""}
 async function loadAnime(){
  try{
   const result=await window.getAnimeList();
   animeCache=Array.isArray(result)?result:(result.rows||[]);
   renderAnime();
   populateGenres();
- }catch(error){
-  showError("animeGrid","Anime load failed: "+error.message);
- }
+ }catch(error){showError("animeGrid","Anime load failed: "+error.message)}
 }
 function populateGenres(){
- const select=byId("genreFilter");
- const current=select.value;
- const genres=[...new Set(animeCache.flatMap(a=>
-  String(field(a,"genre")||"").split(",").map(g=>g.trim()).filter(Boolean)
- ))].sort();
- select.innerHTML='<option value="">All Genres</option>'+
-  genres.map(g=>`<option value="${safeText(g)}">${safeText(g)}</option>`).join("");
+ const select=byId("genreFilter"),current=select.value;
+ const genres=[...new Set(animeCache.flatMap(a=>String(field(a,"genre")||"").split(",").map(g=>g.trim()).filter(Boolean)))].sort();
+ select.innerHTML='<option value="">All Genres</option>'+genres.map(g=>`<option value="${safeText(g)}">${safeText(g)}</option>`).join("");
  select.value=current;
 }
 function renderAnime(){
- const search=val("searchInput").toLowerCase();
- const genre=val("genreFilter").toLowerCase();
+ const search=val("searchInput").toLowerCase(),genre=val("genreFilter").toLowerCase();
  const filtered=animeCache.filter(a=>{
-  const title=String(field(a,"title")).toLowerCase();
-  const genres=String(field(a,"genre")).toLowerCase();
-  return title.includes(search) && (!genre || genres.split(",").map(x=>x.trim()).includes(genre));
+  const title=String(field(a,"title")).toLowerCase(),genres=String(field(a,"genre")).toLowerCase();
+  return title.includes(search)&&(!genre||genres.split(",").map(x=>x.trim()).includes(genre));
  });
- if(!filtered.length){
-  byId("animeGrid").innerHTML='<p class="muted">No anime found.</p>';
-  return;
- }
+ if(!filtered.length){byId("animeGrid").innerHTML='<p class="muted">No anime found.</p>';return}
  byId("animeGrid").innerHTML=filtered.map(a=>{
-  const id=getId(a);
-  const image=validUrl(field(a,"image_url"))?field(a,"image_url"):"";
+  const id=getId(a),image=validUrl(field(a,"image_url"))?field(a,"image_url"):"";
   return `<article class="card" onclick="showAnimeDetails('${safeText(id)}')">
    <img src="${safeText(image)}" alt="${safeText(field(a,"title"))}" loading="lazy" onerror="this.style.display='none'">
-   <div class="card-info">
-    <h3>${safeText(field(a,"title"))}</h3>
-    <div class="muted">${safeText(field(a,"genre"))}</div>
-    <div class="muted">${safeText(field(a,"released_year"))}</div>
-   </div>
+   <div class="card-info"><h3>${safeText(field(a,"title"))}</h3>
+   <div class="muted">${safeText(field(a,"genre"))}</div>
+   <div class="muted">${safeText(field(a,"released_year"))}</div></div>
   </article>`;
  }).join("");
 }
-
 function goHome(){
- history.pushState({}, "", "./");
+ history.pushState({},"","./");
+ byId("adminPage").classList.add("hidden");
+ byId("loginModal").classList.add("hidden");
  byId("animeDetails").classList.add("hidden");
  byId("homePage").classList.remove("hidden");
  byId("heroSection").classList.remove("hidden");
@@ -306,8 +270,8 @@ function goHome(){
 async function showAnimeDetails(id){
  if(!animeCache.length)await loadAnime();
  const selected=animeCache.find(a=>getId(a)===id);
- if(!selected){alert("Anime not found.");return;}
- history.pushState({}, "", "?anime="+encodeURIComponent(id));
+ if(!selected){alert("Anime not found.");return}
+ history.pushState({},"","?anime="+encodeURIComponent(id));
  byId("heroSection").classList.add("hidden");
  byId("homePage").classList.add("hidden");
  byId("about").classList.add("hidden");
@@ -316,15 +280,12 @@ async function showAnimeDetails(id){
  byId("animeDetailContent").innerHTML=`
   <div class="detail-head">
    <img src="${safeText(image)}" alt="${safeText(field(selected,"title"))}" onerror="this.style.display='none'">
-   <div class="detail-info">
-    <h1>${safeText(field(selected,"title"))}</h1>
-    <p class="muted">${safeText(field(selected,"genre"))} · ${safeText(field(selected,"released_year"))}</p>
-    <p>${safeText(field(selected,"synopsis"))}</p>
-   </div>
+   <div class="detail-info"><h1>${safeText(field(selected,"title"))}</h1>
+   <p class="muted">${safeText(field(selected,"genre"))} · ${safeText(field(selected,"released_year"))}</p>
+   <p>${safeText(field(selected,"synopsis"))}</p></div>
   </div>
   <h2 style="color:#c59aff;margin-top:30px">Episodes & Seasons</h2>
-  <div id="publicSeasons">Loading seasons...</div>`;
- try{
+  <div id="publicSeasons">Loading seasons...</div>`; try{
   const seasonsResult=await window.getSeasons(id);
   const seasons=Array.isArray(seasonsResult)?seasonsResult:(seasonsResult.rows||[]);
   seasons.sort((a,b)=>Number(field(a,"season_number"))-Number(field(b,"season_number")));
@@ -356,7 +317,6 @@ async function showAnimeDetails(id){
  }
  window.scrollTo(0,0);
 }
-
 function showAdminTab(tab){
  ["anime","season","episode"].forEach(name=>{
   byId("admin"+name.charAt(0).toUpperCase()+name.slice(1)+"Tab").classList.toggle("hidden",name!==tab);
@@ -380,7 +340,7 @@ async function loadAdminData(){
   await loadAdminSeasons();
   await loadEpisodeSeasonOptions();
   await loadAdminEpisodes();
- }catch(error){alert("Admin data load failed: "+error.message);}
+ }catch(error){alert("Admin data load failed: "+error.message)}
 }
 function populateAdminSelects(){
  const options='<option value="">Select Anime</option>'+animeCache.map(a=>
@@ -421,8 +381,8 @@ function editAnime(id){
 }
 async function removeAnime(id){
  if(!confirm("Delete this anime and its seasons and episodes?"))return;
- try{await window.deleteAnime(id);await loadAdminData();}
- catch(error){alert("Delete failed: "+error.message);}
+ try{await window.deleteAnime(id);await loadAdminData()}
+ catch(error){alert("Delete failed: "+error.message)}
 }
 byId("animeForm").addEventListener("submit",async e=>{
  e.preventDefault();
@@ -440,12 +400,11 @@ byId("animeForm").addEventListener("submit",async e=>{
   showError("animeFormMessage","Saved successfully.");
   resetAnimeForm();
   await loadAdminData();
- }catch(error){showError("animeFormMessage",error.message);}
+ }catch(error){showError("animeFormMessage",error.message)}
 });
-
 async function loadAdminSeasons(){
  const animeId=val("seasonAnimeSelect");
- if(!animeId){byId("adminSeasonList").textContent="Select an anime to view seasons.";return;}
+ if(!animeId){byId("adminSeasonList").textContent="Select an anime to view seasons.";return}
  try{
   const result=await window.getSeasons(animeId);
   adminSeasons=Array.isArray(result)?result:(result.rows||[]);
@@ -458,7 +417,7 @@ async function loadAdminSeasons(){
      <button class="btn danger" onclick="removeSeason('${safeText(getId(s))}')">Delete</button>
     </span>
    </div>`).join(""):"No seasons added.";
- }catch(error){byId("adminSeasonList").textContent=error.message;}
+ }catch(error){byId("adminSeasonList").textContent=error.message}
 }
 byId("seasonAnimeSelect").addEventListener("change",loadAdminSeasons);
 function resetSeasonForm(){
@@ -483,8 +442,8 @@ function editSeason(id){
 }
 async function removeSeason(id){
  if(!confirm("Delete this season?"))return;
- try{await window.deleteSeason(id);await loadAdminSeasons();await loadAdminEpisodes();}
- catch(error){alert(error.message);}
+ try{await window.deleteSeason(id);await loadAdminSeasons();await loadAdminEpisodes()}
+ catch(error){alert(error.message)}
 }
 byId("seasonForm").addEventListener("submit",async e=>{
  e.preventDefault();
@@ -503,10 +462,9 @@ byId("seasonForm").addEventListener("submit",async e=>{
   showError("seasonFormMessage","Season saved successfully.");
   resetSeasonForm();
   await loadAdminSeasons();
- }catch(error){showError("seasonFormMessage",error.message);}
+ }catch(error){showError("seasonFormMessage",error.message)}
 });
-
-async function loadEpisodeSeasonOptions(){
+ async function loadEpisodeSeasonOptions(){
  const animeId=val("episodeAnimeSelect");
  const result=animeId?await window.getSeasons(animeId):[];
  const seasons=Array.isArray(result)?result:(result.rows||[]);
@@ -516,13 +474,13 @@ async function loadEpisodeSeasonOptions(){
  ).join("");
 }
 byId("episodeAnimeSelect").addEventListener("change",async()=>{
- try{await loadEpisodeSeasonOptions();await loadAdminEpisodes();}
- catch(error){byId("adminEpisodeList").textContent=error.message;}
+ try{await loadEpisodeSeasonOptions();await loadAdminEpisodes()}
+ catch(error){byId("adminEpisodeList").textContent=error.message}
 });
 byId("episodeSeasonSelect").addEventListener("change",loadAdminEpisodes);
 async function loadAdminEpisodes(){
  const seasonId=val("episodeSeasonSelect");
- if(!seasonId){byId("adminEpisodeList").textContent="Select a season to view episodes.";return;}
+ if(!seasonId){byId("adminEpisodeList").textContent="Select a season to view episodes.";return}
  try{
   const result=await window.getEpisodes(seasonId);
   adminEpisodes=Array.isArray(result)?result:(result.rows||[]);
@@ -535,7 +493,7 @@ async function loadAdminEpisodes(){
      <button class="btn danger" onclick="removeEpisode('${safeText(getId(ep))}')">Delete</button>
     </span>
    </div>`).join(""):"No episodes added.";
- }catch(error){byId("adminEpisodeList").textContent=error.message;}
+ }catch(error){byId("adminEpisodeList").textContent=error.message}
 }
 function resetEpisodeForm(){
  byId("episodeForm").reset();
@@ -562,8 +520,8 @@ async function editEpisode(id){
 }
 async function removeEpisode(id){
  if(!confirm("Delete this episode?"))return;
- try{await window.deleteEpisode(id);await loadAdminEpisodes();}
- catch(error){alert(error.message);}
+ try{await window.deleteEpisode(id);await loadAdminEpisodes()}
+ catch(error){alert(error.message)}
 }
 byId("episodeForm").addEventListener("submit",async e=>{
  e.preventDefault();
@@ -584,9 +542,8 @@ byId("episodeForm").addEventListener("submit",async e=>{
   showError("episodeFormMessage","Episode saved successfully.");
   resetEpisodeForm();
   await loadAdminEpisodes();
- }catch(error){showError("episodeFormMessage",error.message);}
+ }catch(error){showError("episodeFormMessage",error.message)}
 });
-
 byId("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();
  showError("loginMessage","Logging in...");
@@ -594,15 +551,19 @@ byId("loginForm").addEventListener("submit",async e=>{
   const ok=await window.adminLogin(val("loginEmail"),val("loginPassword"));
   if(ok)await openAdmin();
   else showError("loginMessage","Admin login failed.");
- }catch(error){showError("loginMessage",error.message||"Login failed.");}
+ }catch(error){showError("loginMessage",error.message||"Login failed.")}
 });
 async function logoutAdmin(){
- try{await window.adminLogout();}catch(error){}
+ try{await window.adminLogout()}catch(error){}
  location.href="./";
 }
-
 async function startWebsite(){
  const params=new URLSearchParams(location.search);
+
+ // Hide admin dashboard and login on every normal page load
+ byId("adminPage").classList.add("hidden");
+ byId("loginModal").classList.add("hidden");
+
  if(params.get("admin")==="1"){
   byId("heroSection").classList.add("hidden");
   byId("homePage").classList.add("hidden");
@@ -613,17 +574,33 @@ async function startWebsite(){
   try{
    const allowed=await window.checkAdminSession();
    if(allowed)await openAdmin();
-  }catch(error){showError("loginMessage",error.message||"Please login.");}
+  }catch(error){
+   showError("loginMessage",error.message||"Please login.");
+  }
   return;
  }
+
+ if(params.has("anime")){
+  await loadAnime();
+  await showAnimeDetails(params.get("anime"));
+  return;
+ }
+
+ byId("heroSection").classList.remove("hidden");
+ byId("homePage").classList.remove("hidden");
+ byId("about").classList.remove("hidden");
+ byId("animeDetails").classList.add("hidden");
  await loadAnime();
- const animeId=params.get("anime");
- if(animeId)await showAnimeDetails(animeId);
 }
 window.addEventListener("popstate",()=>{
  const params=new URLSearchParams(location.search);
- if(params.has("anime"))showAnimeDetails(params.get("anime"));
- else if(params.get("admin")!=="1")goHome();
+ if(params.get("admin")==="1"){
+  startWebsite();
+ }else if(params.has("anime")){
+  showAnimeDetails(params.get("anime"));
+ }else{
+  goHome();
+ }
 });
 document.addEventListener("DOMContentLoaded",startWebsite);
 </script>
